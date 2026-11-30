@@ -1,0 +1,357 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registered terminal administrator or operator authorized for multi-device synchronization.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Super Admin", "Terminal Operator", "Gate Supervisor"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Vessel": {
+      "title": "Vessel",
+      "description": "Master vessel schedule and berth allocation record.",
+      "type": "object",
+      "properties": {
+        "vesselCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "vesselName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "shippingLine": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "voyageNo": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "berth": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "eta": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32
+        },
+        "etd": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Scheduled", "Berthing", "Loading/Unloading", "Departed"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "vesselCode",
+        "vesselName",
+        "shippingLine",
+        "voyageNo",
+        "berth",
+        "eta",
+        "etd",
+        "status",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "YardBlock": {
+      "title": "YardBlock",
+      "description": "Master container yard stacking block and TEU capacity record.",
+      "type": "object",
+      "properties": {
+        "blockCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "zoneType": {
+          "type": "string",
+          "enum": ["Dry Import", "Dry Export", "Reefer", "DG / Hazardous", "Empty Depot"]
+        },
+        "capacityTeu": {
+          "type": "integer"
+        },
+        "occupiedTeu": {
+          "type": "integer"
+        },
+        "craneAssigned": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Maintenance", "Full"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "blockCode",
+        "zoneType",
+        "capacityTeu",
+        "occupiedTeu",
+        "craneAssigned",
+        "status",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Container": {
+      "title": "Container",
+      "description": "Master container registry record with ISO code, size/type, weight, and yard location.",
+      "type": "object",
+      "properties": {
+        "containerNo": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "sizeType": {
+          "type": "string",
+          "enum": ["20GP", "40GP", "40HC", "20RF", "40RF", "20OT"]
+        },
+        "shippingLine": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "cargoType": {
+          "type": "string",
+          "enum": ["General Cargo", "Reefer", "Hazardous", "Empty"]
+        },
+        "weightKg": {
+          "type": "integer"
+        },
+        "yardBlock": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "bayRowTier": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Gate In", "In Yard", "On Vessel", "Gate Out", "Hold"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "containerNo",
+        "sizeType",
+        "shippingLine",
+        "cargoType",
+        "weightKg",
+        "yardBlock",
+        "bayRowTier",
+        "status",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TerminalTransaction": {
+      "title": "TerminalTransaction",
+      "description": "Container gate-in/gate-out, vessel load/discharge, and yard shifting transaction log.",
+      "type": "object",
+      "properties": {
+        "txNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "txType": {
+          "type": "string",
+          "enum": ["Gate In", "Gate Out", "Load to Vessel", "Discharge from Vessel", "Yard Shifting"]
+        },
+        "containerNo": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "vesselCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "yardBlock": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "truckPlate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "driverName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sealNo": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "eirStatus": {
+          "type": "string",
+          "enum": ["Verified", "Pending", "Flagged"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "txDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "operatorEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "txNumber",
+        "txType",
+        "containerNo",
+        "vesselCode",
+        "yardBlock",
+        "truckPlate",
+        "driverName",
+        "sealNo",
+        "eirStatus",
+        "notes",
+        "txDate",
+        "operatorEmail",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Terminal admin and operator registry for RBAC and multi-device access."
+    },
+    "/vessels/{vesselId}": {
+      "schema": { "$ref": "#/entities/Vessel" },
+      "description": "Master vessel schedules and berth assignments."
+    },
+    "/yardBlocks/{blockId}": {
+      "schema": { "$ref": "#/entities/YardBlock" },
+      "description": "Master container yard blocks and TEU capacity tracking."
+    },
+    "/containers/{containerId}": {
+      "schema": { "$ref": "#/entities/Container" },
+      "description": "Master container inventory and stacking positions."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TerminalTransaction" },
+      "description": "Operational gate, vessel load/discharge, and yard shifting transactions."
+    }
+  }
+}

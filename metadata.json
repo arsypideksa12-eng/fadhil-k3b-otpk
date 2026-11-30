@@ -1,0 +1,6 @@
+{
+  "name": "TerminalOps — Sistem Operasional Peti Kemas",
+  "description": "Aplikasi operasional terminal peti kemas real-time dengan manajemen Master Data, Transaksi Gate & Bongkar Muat, Laporan Operasional, dan sinkronisasi multi-perangkat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

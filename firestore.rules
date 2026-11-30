@@ -1,0 +1,231 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'pideksaarsy1206@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isRecordOwner() {
+      return isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    function isImmutableOwnership() {
+      return incoming().ownerId == existing().ownerId && incoming().createdAt == existing().createdAt;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['Super Admin', 'Terminal Operator', 'Gate Supervisor']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVessel(data) {
+      return data.keys().hasAll(['vesselCode', 'vesselName', 'shippingLine', 'voyageNo', 'berth', 'eta', 'etd', 'status', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['vesselCode', 'vesselName', 'shippingLine', 'voyageNo', 'berth', 'eta', 'etd', 'status', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.vesselCode is string && data.vesselCode.size() >= 2 && data.vesselCode.size() <= 32 && data.vesselCode.matches('^[A-Z0-9\\-]+$')
+        && data.vesselName is string && data.vesselName.size() >= 2 && data.vesselName.size() <= 100
+        && data.shippingLine is string && data.shippingLine.size() >= 2 && data.shippingLine.size() <= 80
+        && data.voyageNo is string && data.voyageNo.size() >= 2 && data.voyageNo.size() <= 32
+        && data.berth is string && data.berth.size() >= 2 && data.berth.size() <= 64
+        && data.eta is string && data.eta.size() >= 10 && data.eta.size() <= 32
+        && data.etd is string && data.etd.size() >= 10 && data.etd.size() <= 32
+        && data.status in ['Scheduled', 'Berthing', 'Loading/Unloading', 'Departed']
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidYardBlock(data) {
+      return data.keys().hasAll(['blockCode', 'zoneType', 'capacityTeu', 'occupiedTeu', 'craneAssigned', 'status', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['blockCode', 'zoneType', 'capacityTeu', 'occupiedTeu', 'craneAssigned', 'status', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.blockCode is string && data.blockCode.size() >= 2 && data.blockCode.size() <= 24 && data.blockCode.matches('^[A-Z0-9\\-]+$')
+        && data.zoneType in ['Dry Import', 'Dry Export', 'Reefer', 'DG / Hazardous', 'Empty Depot']
+        && data.capacityTeu is int && data.capacityTeu >= 1 && data.capacityTeu <= 5000
+        && data.occupiedTeu is int && data.occupiedTeu >= 0 && data.occupiedTeu <= 5000
+        && data.craneAssigned is string && data.craneAssigned.size() >= 2 && data.craneAssigned.size() <= 32
+        && data.status in ['Active', 'Maintenance', 'Full']
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContainer(data) {
+      return data.keys().hasAll(['containerNo', 'sizeType', 'shippingLine', 'cargoType', 'weightKg', 'yardBlock', 'bayRowTier', 'status', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['containerNo', 'sizeType', 'shippingLine', 'cargoType', 'weightKg', 'yardBlock', 'bayRowTier', 'status', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.containerNo is string && data.containerNo.size() >= 4 && data.containerNo.size() <= 16 && data.containerNo.matches('^[A-Z0-9\\-]+$')
+        && data.sizeType in ['20GP', '40GP', '40HC', '20RF', '40RF', '20OT']
+        && data.shippingLine is string && data.shippingLine.size() >= 2 && data.shippingLine.size() <= 80
+        && data.cargoType in ['General Cargo', 'Reefer', 'Hazardous', 'Empty']
+        && data.weightKg is int && data.weightKg >= 0 && data.weightKg <= 45000
+        && data.yardBlock is string && data.yardBlock.size() >= 2 && data.yardBlock.size() <= 24
+        && data.bayRowTier is string && data.bayRowTier.size() >= 2 && data.bayRowTier.size() <= 24
+        && data.status in ['Gate In', 'In Yard', 'On Vessel', 'Gate Out', 'Hold']
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['txNumber', 'txType', 'containerNo', 'vesselCode', 'yardBlock', 'truckPlate', 'driverName', 'sealNo', 'eirStatus', 'notes', 'txDate', 'operatorEmail', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['txNumber', 'txType', 'containerNo', 'vesselCode', 'yardBlock', 'truckPlate', 'driverName', 'sealNo', 'eirStatus', 'notes', 'txDate', 'operatorEmail', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.txNumber is string && data.txNumber.size() >= 4 && data.txNumber.size() <= 32 && data.txNumber.matches('^[A-Z0-9\\-]+$')
+        && data.txType in ['Gate In', 'Gate Out', 'Load to Vessel', 'Discharge from Vessel', 'Yard Shifting']
+        && data.containerNo is string && data.containerNo.size() >= 4 && data.containerNo.size() <= 16 && data.containerNo.matches('^[A-Z0-9\\-]+$')
+        && data.vesselCode is string && data.vesselCode.size() <= 32
+        && data.yardBlock is string && data.yardBlock.size() >= 2 && data.yardBlock.size() <= 24
+        && data.truckPlate is string && data.truckPlate.size() <= 20
+        && data.driverName is string && data.driverName.size() <= 80
+        && data.sealNo is string && data.sealNo.size() <= 32
+        && data.eirStatus in ['Verified', 'Pending', 'Flagged']
+        && data.notes is string && data.notes.size() <= 300
+        && data.txDate is string && data.txDate.size() == 10 && data.txDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.operatorEmail is string && data.operatorEmail.size() >= 3 && data.operatorEmail.size() <= 160
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Admins & Operators Registry (PII Isolated)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isValidId(adminId)
+        && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(adminId)
+        && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'updatedAt']);
+      allow delete: if isValidId(adminId) && isBootstrappedAdmin();
+    }
+
+    // 2. Master Vessels
+    match /vessels/{vesselId} {
+      allow get: if isValidId(vesselId) && (isAdmin() || isRecordOwner());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(vesselId)
+        && isSignedIn()
+        && isValidVessel(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(vesselId)
+        && isValidVessel(incoming())
+        && isImmutableOwnership()
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isRecordOwner() && existing().status != 'Departed' && incoming().diff(existing()).affectedKeys().hasOnly(['vesselCode', 'vesselName', 'shippingLine', 'voyageNo', 'berth', 'eta', 'etd', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(vesselId) && (isAdmin() || isRecordOwner());
+    }
+
+    // 3. Master Yard Blocks
+    match /yardBlocks/{blockId} {
+      allow get: if isValidId(blockId) && (isAdmin() || isRecordOwner());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(blockId)
+        && isSignedIn()
+        && isValidYardBlock(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(blockId)
+        && isValidYardBlock(incoming())
+        && isImmutableOwnership()
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isRecordOwner() && incoming().diff(existing()).affectedKeys().hasOnly(['blockCode', 'zoneType', 'capacityTeu', 'occupiedTeu', 'craneAssigned', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(blockId) && (isAdmin() || isRecordOwner());
+    }
+
+    // 4. Master Containers
+    match /containers/{containerId} {
+      allow get: if isValidId(containerId) && (isAdmin() || isRecordOwner());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(containerId)
+        && isSignedIn()
+        && isValidContainer(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(containerId)
+        && isValidContainer(incoming())
+        && isImmutableOwnership()
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isRecordOwner() && existing().status != 'Gate Out' && incoming().diff(existing()).affectedKeys().hasOnly(['containerNo', 'sizeType', 'shippingLine', 'cargoType', 'weightKg', 'yardBlock', 'bayRowTier', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(containerId) && (isAdmin() || isRecordOwner());
+    }
+
+    // 5. Operational Terminal Transactions
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && (isAdmin() || isRecordOwner());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(txId)
+        && isSignedIn()
+        && isValidTransaction(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(txId)
+        && isValidTransaction(incoming())
+        && isImmutableOwnership()
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isRecordOwner() && existing().eirStatus != 'Verified' && incoming().diff(existing()).affectedKeys().hasOnly(['txNumber', 'txType', 'containerNo', 'vesselCode', 'yardBlock', 'truckPlate', 'driverName', 'sealNo', 'eirStatus', 'notes', 'txDate', 'operatorEmail', 'updatedAt']))
+        );
+      allow delete: if isValidId(txId) && (isAdmin() || isRecordOwner());
+    }
+  }
+}
